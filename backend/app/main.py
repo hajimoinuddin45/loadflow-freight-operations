@@ -170,6 +170,22 @@ def update_compliance(carrier_org_id:int,data:ComplianceUpdate,user=Depends(requ
     for k,v in data.model_dump().items(): setattr(c,k,v)
     c.updated_at=datetime.utcnow(); db.commit(); return {"status":"updated"}
 
+
+@app.get("/organizations/carriers")
+def list_carriers(user=Depends(get_current_user),db:Session=Depends(get_db)):
+    return [{"id":o.id,"name":o.name} for o in db.query(Organization).filter_by(type="CARRIER").all()]
+
+@app.get("/shippers")
+def list_shippers(user=Depends(get_current_user),db:Session=Depends(get_db)):
+    if user.account_type!="BROKER": raise HTTPException(403,"Broker only")
+    return [{"id":u.id,"email":u.email} for u in db.query(User).filter_by(account_type="SHIPPER").all()]
+
+@app.get("/loads/{load_id}/rates")
+def list_rates(load_id:int,user=Depends(get_current_user),db:Session=Depends(get_db)):
+    scoped_load(db,user,load_id)
+    return [{"id":r.id,"version":r.version,"base_rate":r.base_rate,"accessorials":r.accessorials,
+             "confirmed_at":r.confirmed_at} for r in db.query(RateConfirmation).filter_by(load_id=load_id).order_by(RateConfirmation.version.desc()).all()]
+
 def load_dict(l):
     return {"id":l.id,"reference_number":l.reference_number,"origin":l.origin,
             "destination":l.destination,"equipment_type":l.equipment_type,
