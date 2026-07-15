@@ -51,8 +51,23 @@ def login(data: LoginRequest, db: Session=Depends(get_db)):
 
 @app.get("/me")
 def me(user=Depends(get_current_user)):
-    return {"id":user.id,"email":user.email,"account_type":user.account_type,
-            "organization_id":user.organization_id,"is_org_admin":user.is_org_admin}
+    permissions = set()
+
+    if user.is_org_admin:
+        permissions.update(PERMISSIONS)
+
+    for role in user.roles:
+        for permission in role.permissions:
+            permissions.add(permission.code)
+
+    return {
+        "id": user.id,
+        "email": user.email,
+        "account_type": user.account_type,
+        "organization_id": user.organization_id,
+        "is_org_admin": user.is_org_admin,
+        "permissions": sorted(permissions)
+    }
 
 @app.get("/permissions")
 def list_permissions(user=Depends(get_current_user), db:Session=Depends(get_db)):
@@ -70,6 +85,14 @@ def create_role(data:RoleCreate,user=Depends(require_permission("staff.manage"))
 def roles(user=Depends(get_current_user),db:Session=Depends(get_db)):
     return [{"id":r.id,"name":r.name,"permissions":[p.code for p in r.permissions]}
             for r in db.query(Role).filter_by(organization_id=user.organization_id).all()]
+
+
+@app.get("/staff")
+def list_staff(user=Depends(require_permission("staff.manage")),db:Session=Depends(get_db)):
+    if not user.organization_id: raise HTTPException(403,"Organization account required")
+    users=db.query(User).filter(User.organization_id==user.organization_id).order_by(User.id).all()
+    return [{"id":u.id,"email":u.email,"is_org_admin":u.is_org_admin,
+             "roles":[{"id":r.id,"name":r.name} for r in u.roles]} for u in users]
 
 @app.post("/staff")
 def create_staff(data:StaffCreate,user=Depends(require_permission("staff.manage")),db:Session=Depends(get_db)):
