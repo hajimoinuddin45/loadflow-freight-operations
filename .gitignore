@@ -1,8 +1,47 @@
-venv/
+# Python
 __pycache__/
-*.pyc
-*.db
-node_modules/
-dist/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Python virtual environments
+venv/
+.venv/
+backend/venv/
+
+# Environment variables and secrets
 .env
-permission_denied.log
+.env.*
+!.env.example
+
+# Node / Vite
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+.vite/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+backend/permission_denied.log
+
+# Runtime uploads
+backend/uploads/
+uploads/
+
+# Test / cache files
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Temporary files
+*.tmp
+*.temp
+
+backend/pod_uploads/
